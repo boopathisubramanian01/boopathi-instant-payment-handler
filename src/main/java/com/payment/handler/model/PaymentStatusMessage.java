@@ -1,10 +1,6 @@
 package com.payment.handler.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -14,21 +10,16 @@ import java.time.LocalDateTime;
  *
  * Supported statuses:
  *   ACTC - AcceptedTechnicalValidation  : Message passed technical checks
- *   RGTC - ReceivedGatewayComplete      : Payment routed and received at gateway
- *   SCHD - Scheduled                    : Payment queued for future settlement
- *   PDNG - Pending                      : Awaiting processing / settlement window
+ *   ACCP - AcceptedCustomerProfile      : Customer/profile checks passed
+ *   ACSP - AcceptedSettlementInProcess  : Accepted for execution/processing
+ *   PDNG - Pending                      : Awaiting further checks or processing
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class PaymentStatusMessage {
 
     @JsonProperty("messageId")
     private String messageId;
 
     @JsonProperty("version")
-    @Builder.Default
     private String version = "pain.002.003.03";
 
     @JsonProperty("creationDateTime")
@@ -71,7 +62,7 @@ public class PaymentStatusMessage {
     // ── Status fields ────────────────────────────────────────────────────────
 
     @JsonProperty("transactionStatus")
-    private String transactionStatus; // ACTC | RGTC | SCHD | PDNG
+    private String transactionStatus; // RCVD | ACTC | ACCP | ACSP | PDNG | RJCT
 
     @JsonProperty("statusReasonCode")
     private String statusReasonCode;
@@ -84,7 +75,148 @@ public class PaymentStatusMessage {
 
     // ── ISO 20022 status codes ───────────────────────────────────────────────
     public static final String STATUS_ACTC = "ACTC"; // AcceptedTechnicalValidation
-    public static final String STATUS_RGTC = "RGTC"; // ReceivedGatewayComplete
-    public static final String STATUS_SCHD = "SCHD"; // Scheduled
+    public static final String STATUS_ACCP = "ACCP"; // AcceptedCustomerProfile
+    public static final String STATUS_ACSP = "ACSP"; // AcceptedSettlementInProcess
+    public static final String STATUS_ACSC = "ACSC"; // AcceptedSettlementCompleted
     public static final String STATUS_PDNG = "PDNG"; // Pending
+    public static final String STATUS_RJCT = "RJCT"; // Rejected
+
+    public PaymentStatusMessage() {
+    }
+
+    public String getMessageId() {
+        return messageId;
+    }
+
+    public void setMessageId(String messageId) {
+        this.messageId = messageId;
+    }
+
+    public String getVersion() {
+        return version;
+    }
+
+    public void setVersion(String version) {
+        this.version = version;
+    }
+
+    public LocalDateTime getCreationDateTime() {
+        return creationDateTime;
+    }
+
+    public void setCreationDateTime(LocalDateTime creationDateTime) {
+        this.creationDateTime = creationDateTime;
+    }
+
+    public String getOriginalMessageId() {
+        return originalMessageId;
+    }
+
+    public void setOriginalMessageId(String originalMessageId) {
+        this.originalMessageId = originalMessageId;
+    }
+
+    public String getOriginalPaymentId() {
+        return originalPaymentId;
+    }
+
+    public void setOriginalPaymentId(String originalPaymentId) {
+        this.originalPaymentId = originalPaymentId;
+    }
+
+    public String getRouterId() {
+        return routerId;
+    }
+
+    public void setRouterId(String routerId) {
+        this.routerId = routerId;
+    }
+
+    public String getHandlerId() {
+        return handlerId;
+    }
+
+    public void setHandlerId(String handlerId) {
+        this.handlerId = handlerId;
+    }
+
+    public String getPaymentType() {
+        return paymentType;
+    }
+
+    public void setPaymentType(String paymentType) {
+        this.paymentType = paymentType;
+    }
+
+    public String getDebtorAccount() {
+        return debtorAccount;
+    }
+
+    public void setDebtorAccount(String debtorAccount) {
+        this.debtorAccount = debtorAccount;
+    }
+
+    public String getCreditorAccount() {
+        return creditorAccount;
+    }
+
+    public void setCreditorAccount(String creditorAccount) {
+        this.creditorAccount = creditorAccount;
+    }
+
+    public String getAmount() {
+        return amount;
+    }
+
+    public void setAmount(String amount) {
+        this.amount = amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public String getAbaRoutingNumber() {
+        return abaRoutingNumber;
+    }
+
+    public void setAbaRoutingNumber(String abaRoutingNumber) {
+        this.abaRoutingNumber = abaRoutingNumber;
+    }
+
+    public String getTransactionStatus() {
+        return transactionStatus;
+    }
+
+    public void setTransactionStatus(String transactionStatus) {
+        this.transactionStatus = transactionStatus;
+    }
+
+    public String getStatusReasonCode() {
+        return statusReasonCode;
+    }
+
+    public void setStatusReasonCode(String statusReasonCode) {
+        this.statusReasonCode = statusReasonCode;
+    }
+
+    public String getStatusReasonDescription() {
+        return statusReasonDescription;
+    }
+
+    public void setStatusReasonDescription(String statusReasonDescription) {
+        this.statusReasonDescription = statusReasonDescription;
+    }
+
+    public LocalDateTime getProcessedAt() {
+        return processedAt;
+    }
+
+    public void setProcessedAt(LocalDateTime processedAt) {
+        this.processedAt = processedAt;
+    }
 }

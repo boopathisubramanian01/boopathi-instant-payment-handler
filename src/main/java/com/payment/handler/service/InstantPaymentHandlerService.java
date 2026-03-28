@@ -2,7 +2,8 @@ package com.payment.handler.service;
 
 import com.payment.handler.model.PaymentStatusMessage;
 import com.payment.handler.model.RoutedPaymentMessage;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -12,35 +13,38 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
-@Slf4j
 @Service
 public class InstantPaymentHandlerService {
+
+        private static final Logger log = LoggerFactory.getLogger(InstantPaymentHandlerService.class);
 
     private static final String PAYMENT_TYPE_INSTANT = "Instant Payment";
 
     /**
      * Weighted status distribution for random selection:
-     * ACTC 40% | RGTC 30% | SCHD 20% | PDNG 10%
+     * ACSC 25% | ACTC 25% | ACCP 20% | ACSP 20% | PDNG 10%
      */
     private static final List<StatusEntry> STATUS_POOL = List.of(
+            new StatusEntry(PaymentStatusMessage.STATUS_ACSC, "AcceptedSettlementCompleted",
+                    "Settlement of the payment has been completed"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACSC, "AcceptedSettlementCompleted",
+                    "Settlement of the payment has been completed"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACSC, "AcceptedSettlementCompleted",
+                    "Settlement of the payment has been completed — funds transferred successfully"),
             new StatusEntry(PaymentStatusMessage.STATUS_ACTC, "AcceptedTechnicalValidation",
                     "Payment passed all technical validation checks and is accepted for processing"),
             new StatusEntry(PaymentStatusMessage.STATUS_ACTC, "AcceptedTechnicalValidation",
                     "Payment passed all technical validation checks and is accepted for processing"),
             new StatusEntry(PaymentStatusMessage.STATUS_ACTC, "AcceptedTechnicalValidation",
                     "Payment passed all technical validation checks and is accepted for processing"),
-            new StatusEntry(PaymentStatusMessage.STATUS_ACTC, "AcceptedTechnicalValidation",
-                    "Payment passed all technical validation checks and is accepted for processing"),
-            new StatusEntry(PaymentStatusMessage.STATUS_RGTC, "ReceivedGatewayComplete",
-                    "Payment has been received and processed by the instant payment gateway"),
-            new StatusEntry(PaymentStatusMessage.STATUS_RGTC, "ReceivedGatewayComplete",
-                    "Payment has been received and processed by the instant payment gateway"),
-            new StatusEntry(PaymentStatusMessage.STATUS_RGTC, "ReceivedGatewayComplete",
-                    "Payment has been received and processed by the instant payment gateway"),
-            new StatusEntry(PaymentStatusMessage.STATUS_SCHD, "Scheduled",
-                    "Payment has been scheduled for settlement in the next available processing window"),
-            new StatusEntry(PaymentStatusMessage.STATUS_SCHD, "Scheduled",
-                    "Payment has been scheduled for settlement in the next available processing window"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACCP, "AcceptedCustomerProfile",
+                    "Customer and profile checks passed and the payment is accepted"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACCP, "AcceptedCustomerProfile",
+                    "Customer and profile checks passed and the payment is accepted"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACSP, "AcceptedSettlementInProcess",
+                    "Payment initiation has been accepted and is in execution or settlement processing"),
+            new StatusEntry(PaymentStatusMessage.STATUS_ACSP, "AcceptedSettlementInProcess",
+                    "Payment initiation has been accepted and is in execution or settlement processing"),
             new StatusEntry(PaymentStatusMessage.STATUS_PDNG, "Pending",
                     "Payment is pending — awaiting settlement window or additional processing")
     );
@@ -86,24 +90,23 @@ public class InstantPaymentHandlerService {
         // ── Step 4: Build PAIN 002 status message ─────────────────────────────
         log.info("[HANDLER] STEP 4 - Building PAIN 002 status message | paymentId={} | status={}",
                 paymentId, selected.code());
-        PaymentStatusMessage statusMessage = PaymentStatusMessage.builder()
-                .messageId(UUID.randomUUID().toString())
-                .creationDateTime(LocalDateTime.now())
-                .originalMessageId(routedMessage.getOriginalMessageId())
-                .originalPaymentId(paymentId)
-                .routerId(incomingRouterId)
-                .handlerId(handlerId)
-                .paymentType(routedMessage.getPaymentType())
-                .debtorAccount(debtorAccount)
-                .creditorAccount(creditorAccount)
-                .amount(amount)
-                .currency(currency)
-                .abaRoutingNumber(routedMessage.getAbaRoutingNumber())
-                .transactionStatus(selected.code())
-                .statusReasonCode(selected.code())
-                .statusReasonDescription(selected.description())
-                .processedAt(LocalDateTime.now())
-                .build();
+        PaymentStatusMessage statusMessage = new PaymentStatusMessage();
+        statusMessage.setMessageId(UUID.randomUUID().toString());
+        statusMessage.setCreationDateTime(LocalDateTime.now());
+        statusMessage.setOriginalMessageId(routedMessage.getOriginalMessageId());
+        statusMessage.setOriginalPaymentId(paymentId);
+        statusMessage.setRouterId(incomingRouterId);
+        statusMessage.setHandlerId(handlerId);
+        statusMessage.setPaymentType(routedMessage.getPaymentType());
+        statusMessage.setDebtorAccount(debtorAccount);
+        statusMessage.setCreditorAccount(creditorAccount);
+        statusMessage.setAmount(amount);
+        statusMessage.setCurrency(currency);
+        statusMessage.setAbaRoutingNumber(routedMessage.getAbaRoutingNumber());
+        statusMessage.setTransactionStatus(selected.code());
+        statusMessage.setStatusReasonCode(selected.code());
+        statusMessage.setStatusReasonDescription(selected.description());
+        statusMessage.setProcessedAt(LocalDateTime.now());
 
         // ── Step 5: Publish PAIN 002 to payment status topic ──────────────────
         log.info("[HANDLER] STEP 5 - Publishing PAIN 002 status | paymentId={} | status={}",

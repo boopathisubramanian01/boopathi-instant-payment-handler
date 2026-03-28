@@ -3,7 +3,9 @@ package com.payment.handler.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.header.Header;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -13,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -49,7 +52,18 @@ public class AppConfig {
         ConcurrentKafkaListenerContainerFactory<String, String> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
+        factory.setRecordFilterStrategy(record -> !isInstantPayment(record));
+        factory.setAckDiscarded(true);
         return factory;
+    }
+
+    private boolean isInstantPayment(ConsumerRecord<String, String> record) {
+        Header header = record.headers().lastHeader("payment-type");
+        if (header == null) {
+            return false;
+        }
+        String paymentType = new String(header.value(), StandardCharsets.UTF_8);
+        return "Instant Payment".equalsIgnoreCase(paymentType);
     }
 
     @Bean

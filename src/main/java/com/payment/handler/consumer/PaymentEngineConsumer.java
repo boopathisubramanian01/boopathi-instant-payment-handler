@@ -3,9 +3,10 @@ package com.payment.handler.consumer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.payment.handler.model.RoutedPaymentMessage;
 import com.payment.handler.service.InstantPaymentHandlerService;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -14,9 +15,10 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-@Slf4j
 @Component
 public class PaymentEngineConsumer {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentEngineConsumer.class);
 
     @Autowired
     private InstantPaymentHandlerService handlerService;
@@ -45,11 +47,6 @@ public class PaymentEngineConsumer {
             log.info("[CONSUMER] ── Received engine message ──────────────────────────");
             log.info("[CONSUMER] topic={} | partition={} | offset={} | key={} | paymentType={} | routerId={}",
                     record.topic(), partition, offset, key, paymentType, routerId);
-
-            if (!"Instant Payment".equalsIgnoreCase(paymentType)) {
-                log.info("[CONSUMER] Skipping non-Instant Payment message | paymentType={} | key={}", paymentType, key);
-                return;
-            }
 
             RoutedPaymentMessage routed = objectMapper.readValue(record.value(), RoutedPaymentMessage.class);
             log.info("[CONSUMER] Deserialized RoutedPaymentMessage | originalPaymentId={} | paymentType={}",
